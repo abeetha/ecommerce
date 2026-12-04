@@ -1,0 +1,26 @@
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Backend (Maven / Java)
+ecommerce-api/target/
+ecommerce-api/.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# Frontend (Node / Vite)
+ecommerce-frontend/node_modules/
+ecommerce-frontend/dist/
+ecommerce-frontend/coverage/
+ecommerce-frontend/.vite/
+
+# Ignore environment-specific files
+.env.*
+!.env.example
