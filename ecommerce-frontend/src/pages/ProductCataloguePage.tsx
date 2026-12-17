@@ -7,7 +7,6 @@ import {
   CardActions,
   CardContent,
   Chip,
-  Divider,
   FormControl,
   IconButton,
   InputAdornment,
@@ -25,6 +24,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import { ProductArt } from '../components/products/ProductArt';
 import { PageHeader } from '../components/common/PageHeader';
 import { ErrorAlert } from '../components/common/ErrorAlert';
 import { EmptyState } from '../components/common/EmptyState';
@@ -79,9 +79,8 @@ export function ProductCataloguePage() {
   return (
     <Box>
       <PageHeader
-        eyebrow="STOREFRONT"
-        title="Product Catalogue"
-        subtitle="Browse active catalog inventory with live authoritative pricing and real-time stock checks."
+        title="Product catalogue"
+        subtitle={data ? `${data.totalElements} ${data.totalElements === 1 ? 'product' : 'products'} ${search ? 'found' : 'in the catalogue'}` : 'Browse products and check stock.'}
         actions={
           <Button
             component={RouterLink}
@@ -90,7 +89,7 @@ export function ProductCataloguePage() {
             startIcon={<ShoppingCartOutlinedIcon />}
           >
             <span className="tabular-nums">
-              View Cart ({totalQuantity})
+              View cart ({totalQuantity})
               {totalQuantity > 0 ? ` · ${formatCurrency(subtotal)}` : ''}
             </span>
           </Button>
@@ -106,11 +105,11 @@ export function ProductCataloguePage() {
       )}
 
       {/* Search & Sort Bar */}
-      <Card sx={{ mb: 3, p: 2 }}>
+      <Card className="filter-panel">
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField
             label="Search catalogue"
-            placeholder="Find products by name, SKU, or description..."
+            placeholder="Name, SKU or description"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -143,10 +142,10 @@ export function ProductCataloguePage() {
           />
 
           <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel id="catalogue-sort-label">Sort Catalogue</InputLabel>
+            <InputLabel id="catalogue-sort-label">Sort by</InputLabel>
             <Select
               labelId="catalogue-sort-label"
-              label="Sort Catalogue"
+              label="Sort by"
               value={sortPreset}
               onChange={(e) => {
                 setSortPreset(e.target.value as SortPreset);
@@ -189,128 +188,38 @@ export function ProductCataloguePage() {
         />
       ) : (
         <>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: 'repeat(2, 1fr)',
-                lg: 'repeat(3, 1fr)',
-              },
-              gap: 2.5,
-            }}
-          >
-            {products.map((product) => {
+          <div className="catalogue-grid">
+            {products.map(product => {
               const inCartQty = getItemQuantity(product.id);
               const outOfStock = product.stockQuantity <= 0;
               const atMaxStock = !outOfStock && inCartQty >= product.stockQuantity;
 
               return (
-                <Card
-                  key={product.id}
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    transition: 'border-color 150ms ease, box-shadow 150ms ease',
-                    '&:hover': {
-                      borderColor: '#94A3B8',
-                      boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)',
-                    },
-                  }}
-                >
-                  <CardContent sx={{ flexGrow: 1, p: 2.5 }}>
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                      alignItems="center"
-                      spacing={1}
-                      sx={{ mb: 1.5 }}
-                    >
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          fontFamily: 'monospace',
-                          bgcolor: '#F1F5F9',
-                          color: '#334155',
-                          px: 1,
-                          py: 0.35,
-                          borderRadius: 1,
-                          fontWeight: 600,
-                        }}
-                      >
-                        {product.sku}
-                      </Typography>
+                <Card key={product.id} className="product-card">
+                  <ProductArt name={product.name} />
+                  <CardContent className="product-content">
+                    <Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap spacing={1}>
                       <StockLevelChip stockQuantity={product.stockQuantity} />
+                      {inCartQty > 0 && <Chip size="small" color="primary" variant="outlined" label={`${inCartQty} in cart`} />}
                     </Stack>
-
-                    <Typography variant="h6" sx={{ fontSize: '1.05rem', mb: 0.75 }}>
-                      {product.name}
-                    </Typography>
-
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{
-                        minHeight: 42,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {product.description || 'Enterprise-grade catalog item.'}
-                    </Typography>
-
-                    <Divider sx={{ my: 2 }} />
-
-                    <Stack
-                      direction="row"
-                      justifyContent="space-between"
-                      alignItems="baseline"
-                    >
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Unit Price
-                        </Typography>
-                        <Typography
-                          variant="h5"
-                          className="tabular-nums"
-                          sx={{ color: 'text.primary', fontWeight: 700 }}
-                        >
-                          {formatCurrency(product.price)}
-                        </Typography>
-                      </Box>
-
-                      {inCartQty > 0 && (
-                        <Chip
-                          size="small"
-                          color="primary"
-                          variant="outlined"
-                          label={`${inCartQty} in cart`}
-                        />
-                      )}
-                    </Stack>
+                    <Typography variant="h6" component="h2">{product.name}</Typography>
+                    <code>{product.sku}</code>
+                    {product.description && <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                      {product.description}
+                    </Typography>}
                   </CardContent>
-
-                  <CardActions sx={{ px: 2.5, pb: 2.5, pt: 0 }}>
-                    <Button
-                      fullWidth
-                      variant={outOfStock || atMaxStock ? 'outlined' : 'contained'}
-                      startIcon={<AddShoppingCartIcon />}
-                      disabled={outOfStock || atMaxStock}
-                      onClick={() => handleAddToCart(product)}
-                    >
-                      {outOfStock
-                        ? 'Out of Stock'
-                        : atMaxStock
-                          ? `Max Stock Reached (${product.stockQuantity})`
-                          : 'Add to Cart'}
+                  <CardActions className="product-actions">
+                    <strong className="tabular-nums">{formatCurrency(product.price)}</strong>
+                    <Button variant={outOfStock || atMaxStock ? 'outlined' : 'contained'}
+                      startIcon={<AddShoppingCartIcon />} disabled={outOfStock || atMaxStock}
+                      onClick={() => handleAddToCart(product)}>
+                      {outOfStock ? 'Out of Stock' : atMaxStock ? `Max Stock Reached (${product.stockQuantity})` : 'Add to Cart'}
                     </Button>
                   </CardActions>
                 </Card>
               );
             })}
-          </Box>
+          </div>
 
           {totalPages > 1 && (
             <Stack alignItems="center" sx={{ mt: 4 }}>

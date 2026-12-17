@@ -27,6 +27,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import { parseApiError } from '../api/client';
+import { PurchaseSteps } from '../components/common/PurchaseSteps';
+import { ProductArt } from '../components/products/ProductArt';
 import { PageHeader } from '../components/common/PageHeader';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorAlert } from '../components/common/ErrorAlert';
@@ -120,12 +122,12 @@ export function CheckoutPage() {
     return (
       <Box>
         <PageHeader
-          eyebrow="ORDER CONFIRMATION"
           title="Order Placed Successfully"
-          subtitle="Inventory has been reserved and authoritative price snapshots have been recorded."
+          subtitle="Your items are reserved. You can follow the order in Orders."
         />
 
-        <Card sx={{ maxWidth: 920 }}>
+        <PurchaseSteps step={2} />
+        <Card>
           <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
@@ -144,7 +146,7 @@ export function CheckoutPage() {
                 <CheckCircleOutlineIcon sx={{ fontSize: 36, color: '#059669' }} />
                 <Box>
                   <Typography variant="caption" sx={{ color: '#065F46', fontWeight: 700 }}>
-                    SERVER-GENERATED ORDER NUMBER
+                    ORDER NUMBER
                   </Typography>
                   <Typography
                     variant="h5"
@@ -198,7 +200,7 @@ export function CheckoutPage() {
               Confirmed Line Items
             </Typography>
             <TableContainer component={Paper} variant="outlined" sx={{ mb: 3 }}>
-              <Table size="small">
+              <Table className="line-table" size="small" aria-label="Confirmed items">
                 <TableHead>
                   <TableRow>
                     <TableCell>Product</TableCell>
@@ -284,14 +286,14 @@ export function CheckoutPage() {
     return (
       <Box>
         <PageHeader
-          eyebrow="STOREFRONT"
           title="Checkout"
-          subtitle="Complete customer contact and shipping details to submit a new order."
+          subtitle="Review your items and enter a delivery address."
         />
+        <PurchaseSteps step={1} />
         <EmptyState
           icon={<ShoppingCartOutlinedIcon />}
           title="No items ready for checkout"
-          description="Add one or more active, in-stock products to your cart before checking out."
+          description="Choose a product from the catalogue before checking out."
           action={
             <Button component={RouterLink} to="/catalogue" variant="contained">
               Browse Product Catalogue
@@ -305,9 +307,8 @@ export function CheckoutPage() {
   return (
     <Box>
       <PageHeader
-        eyebrow="STOREFRONT"
         title="Checkout"
-        subtitle="Provide customer and shipping details. Final pricing and inventory deduction happen atomically on the server."
+        subtitle="Enter the delivery details and review your order."
         actions={
           <Button
             component={RouterLink}
@@ -319,6 +320,8 @@ export function CheckoutPage() {
           </Button>
         }
       />
+
+      <PurchaseSteps step={1} />
 
       {createOrderMutation.error && (
         <ErrorAlert
@@ -337,30 +340,24 @@ export function CheckoutPage() {
             </Button>
           }
         >
-          One or more items in your cart exceed current backend stock or are inactive. Please adjust quantities in your cart before submitting.
+          Some items are unavailable or exceed current stock. Review your cart before placing the order.
         </Alert>
       )}
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: '7fr 5fr' },
-          gap: 3,
-          alignItems: 'start',
-        }}
-      >
+      <Box className="purchase-grid">
         {/* Checkout Form */}
         <Card>
-          <CardContent sx={{ p: 3 }}>
+          <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
             <Typography variant="h6" sx={{ mb: 0.5 }}>
-              Customer &amp; Shipping Information
+              Delivery details
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              All fields are validated before submission to POST /api/v1/orders.
+              All fields are required.
             </Typography>
 
             <Box
               component="form"
+              id="checkout-form"
               onSubmit={handleSubmit(onSubmit)}
               noValidate
             >
@@ -372,7 +369,7 @@ export function CheckoutPage() {
                     <TextField
                       {...field}
                       label="Customer Name"
-                      placeholder="Elena Vance"
+                      autoComplete="name"
                       required
                       fullWidth
                       error={Boolean(errors.customerName)}
@@ -390,7 +387,7 @@ export function CheckoutPage() {
                         {...field}
                         label="Email Address"
                         type="email"
-                        placeholder="elena.vance@example.com"
+                        autoComplete="email"
                         required
                         fullWidth
                         error={Boolean(errors.customerEmail)}
@@ -406,7 +403,8 @@ export function CheckoutPage() {
                       <TextField
                         {...field}
                         label="Phone Number"
-                        placeholder="+1-555-0101"
+                        type="tel"
+                      autoComplete="tel"
                         required
                         fullWidth
                         error={Boolean(errors.customerPhone)}
@@ -423,7 +421,8 @@ export function CheckoutPage() {
                     <TextField
                       {...field}
                       label="Shipping Address"
-                      placeholder="742 Evergreen Terrace, Suite 400, Austin, TX 78701"
+                      autoComplete="street-address"
+                    placeholder="Street, city, region and postal code"
                       multiline
                       rows={3}
                       required
@@ -433,47 +432,17 @@ export function CheckoutPage() {
                     />
                   )}
                 />
-
-                <Alert
-                  severity="info"
-                  icon={<LockOutlinedIcon fontSize="small" />}
-                  sx={{ bgcolor: '#F8FAFC', border: '1px solid #E2E8F0' }}
-                >
-                  Orders are created directly with status <strong>PENDING</strong> and
-                  atomic stock reservation. No online payment gateway is required.
-                </Alert>
-
-                <Stack direction="row" justifyContent="flex-end" spacing={1.5}>
-                  <Button
-                    component={RouterLink}
-                    to="/cart"
-                    variant="outlined"
-                    disabled={createOrderMutation.isPending}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    size="large"
-                    disabled={createOrderMutation.isPending || hasStockIssues}
-                  >
-                    {createOrderMutation.isPending
-                      ? 'Submitting Order...'
-                      : `Place Order · ${formatCurrency(subtotal)}`}
-                  </Button>
-                </Stack>
               </Stack>
             </Box>
           </CardContent>
         </Card>
 
         {/* Order Summary */}
-        <Card sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
+        <Card className="purchase-summary">
           {isFetching && <LinearProgress />}
-          <CardContent sx={{ p: 3 }}>
+          <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
             <Typography variant="h6" sx={{ mb: 2 }}>
-              Order Summary
+              Order summary
             </Typography>
 
             <Stack spacing={1.75} divider={<Divider />}>
@@ -491,7 +460,8 @@ export function CheckoutPage() {
                       spacing={2}
                       alignItems="flex-start"
                     >
-                      <Box sx={{ minWidth: 0 }}>
+                      <ProductArt name={item.product.name} />
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
                         <Typography variant="body2" fontWeight={600}>
                           {item.product.name}
                         </Typography>
@@ -546,6 +516,21 @@ export function CheckoutPage() {
                   {formatCurrency(subtotal)}
                 </Typography>
               </Stack>
+            </Stack>
+            <Stack spacing={1.5} sx={{ mt: 2.5 }}>
+              <Stack direction="row" alignItems="flex-start" spacing={1} color="text.secondary">
+                <LockOutlinedIcon fontSize="small" />
+                <Typography variant="caption">
+                  Placing the order reserves your items. No payment is taken at checkout.
+                </Typography>
+              </Stack>
+              <Button type="submit" form="checkout-form" variant="contained" size="large"
+                disabled={createOrderMutation.isPending || hasStockIssues}>
+                {createOrderMutation.isPending ? 'Submitting Order…' : `Place Order · ${formatCurrency(subtotal)}`}
+              </Button>
+              <Button component={RouterLink} to="/cart" color="inherit" disabled={createOrderMutation.isPending}>
+                Cancel
+              </Button>
             </Stack>
           </CardContent>
         </Card>

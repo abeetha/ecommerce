@@ -24,6 +24,7 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
@@ -33,7 +34,7 @@ import { parseApiError } from '../api/client';
 import { PageHeader } from '../components/common/PageHeader';
 import { ErrorAlert } from '../components/common/ErrorAlert';
 import { LoadingState } from '../components/common/LoadingState';
-import { OrderStatusChip } from '../components/common/StatusChip';
+import { OrderStatusChip, orderStyles } from '../components/common/StatusChip';
 import { useOrderDetail, useUpdateOrderStatus } from '../hooks/useOrders';
 import { useNotification } from '../state/NotificationContext';
 import type { OrderStatus } from '../types/api';
@@ -57,6 +58,7 @@ const TRANSITION_LABELS: Record<OrderStatus, string> = {
 };
 
 export function OrderDetailsPage() {
+  const compact = useMediaQuery('(max-width: 700px)');
   const { id } = useParams<{ id: string }>();
   const parsedId = id ? Number.parseInt(id, 10) : NaN;
   const validId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null;
@@ -92,7 +94,6 @@ export function OrderDetailsPage() {
     return (
       <Box>
         <PageHeader
-          eyebrow="ORDER DETAILS"
           title="Invalid Order ID"
           actions={
             <Button
@@ -120,12 +121,11 @@ export function OrderDetailsPage() {
   return (
     <Box>
       <PageHeader
-        eyebrow="FULFILMENT RECORD"
         title={order ? order.orderNumber : `Order #${validId}`}
         subtitle={
           order
             ? `Placed ${formatDateTime(order.createdAt)} · Last updated ${formatDateTime(order.updatedAt)}`
-            : 'Inspecting order line item snapshots and lifecycle transitions.'
+            : 'Loading order details…'
         }
         actions={
           <Button
@@ -160,15 +160,15 @@ export function OrderDetailsPage() {
         <Stack spacing={3}>
           {/* Fulfilment State & Allowed Transitions */}
           <Card>
-            <CardContent sx={{ p: 3 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Stack
-                direction={{ xs: 'column', sm: 'row' }}
+                direction={{ xs: 'column', lg: 'row' }}
                 justifyContent="space-between"
-                alignItems={{ xs: 'flex-start', sm: 'center' }}
+                alignItems={{ xs: 'flex-start', lg: 'center' }}
                 spacing={2}
                 sx={{ mb: 3 }}
               >
-                <Stack direction="row" spacing={1.5} alignItems="center">
+                <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap alignItems="center">
                   <Typography variant="h6">Fulfilment Status</Typography>
                   <OrderStatusChip status={order.status} size="medium" />
                 </Stack>
@@ -176,7 +176,7 @@ export function OrderDetailsPage() {
                 <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap>
                   {order.allowedNextStatuses.length === 0 ? (
                     <Typography variant="caption" color="text.secondary">
-                      Terminal state — no further transitions available.
+                      This order is complete.
                     </Typography>
                   ) : (
                     order.allowedNextStatuses.map((nextStatus) => {
@@ -210,12 +210,13 @@ export function OrderDetailsPage() {
 
               {order.status === 'CANCELLED' ? (
                 <Alert severity="error" variant="outlined">
-                  This order was cancelled. Reserved inventory quantities were atomically restored by the backend.
+                  This order was cancelled. The reserved items are back in stock.
                 </Alert>
               ) : (
                 <Stepper
                   activeStep={activeStepIndex}
-                  alternativeLabel
+                  alternativeLabel={!compact}
+                  orientation={compact ? 'vertical' : 'horizontal'}
                   sx={{ pt: 1 }}
                 >
                   {FULFILMENT_STEPS.map((stepStatus) => (
@@ -226,7 +227,7 @@ export function OrderDetailsPage() {
                         order.status === 'DELIVERED'
                       }
                     >
-                      <StepLabel>{stepStatus}</StepLabel>
+                      <StepLabel>{orderStyles[stepStatus].label}</StepLabel>
                     </Step>
                   ))}
                 </Stepper>
@@ -243,7 +244,7 @@ export function OrderDetailsPage() {
             }}
           >
             <Card>
-              <CardContent sx={{ p: 3 }}>
+              <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
                   <PersonOutlineIcon color="primary" fontSize="small" />
                   <Typography variant="h6" sx={{ fontSize: '1rem' }}>
@@ -277,7 +278,7 @@ export function OrderDetailsPage() {
             </Card>
 
             <Card>
-              <CardContent sx={{ p: 3 }}>
+              <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
                   <LocalShippingOutlinedIcon color="primary" fontSize="small" />
                   <Typography variant="h6" sx={{ fontSize: '1rem' }}>
@@ -301,21 +302,21 @@ export function OrderDetailsPage() {
 
           {/* Line Items */}
           <Card>
-            <CardContent sx={{ p: 0 }}>
+            <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
               <Box sx={{ px: 3, py: 2.25, borderBottom: '1px solid #E2E8F0' }}>
                 <Typography variant="h6">Order Line Items</Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Immutable purchase-time product name, SKU, and unit price snapshots
+                  Products and prices at the time of purchase.
                 </Typography>
               </Box>
 
               <TableContainer component={Paper} elevation={0}>
-                <Table>
+                <Table className="line-table" aria-label="Order items">
                   <TableHead>
                     <TableRow>
                       <TableCell>Product</TableCell>
-                      <TableCell>SKU Snapshot</TableCell>
-                      <TableCell align="right">Unit Price Snapshot</TableCell>
+                      <TableCell>SKU</TableCell>
+                      <TableCell align="right">Unit price</TableCell>
                       <TableCell align="right">Quantity</TableCell>
                       <TableCell align="right">Line Total</TableCell>
                     </TableRow>

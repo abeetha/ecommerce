@@ -10,29 +10,20 @@ import {
   InputLabel,
   LinearProgress,
   MenuItem,
-  Paper,
   Select,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
   TablePagination,
-  TableRow,
   TextField,
-  Typography,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import ClearIcon from '@mui/icons-material/Clear';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { PageHeader } from '../components/common/PageHeader';
 import { ErrorAlert } from '../components/common/ErrorAlert';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingState } from '../components/common/LoadingState';
-import { OrderStatusChip } from '../components/common/StatusChip';
+import { OrdersTable } from '../components/common/OrdersTable';
+import { orderStyles } from '../components/common/StatusChip';
 import { useOrdersList } from '../hooks/useOrders';
 import {
   ORDER_STATUS_LIST,
@@ -40,7 +31,6 @@ import {
   type OrderStatus,
   type SortDirection,
 } from '../types/api';
-import { formatCurrency, formatDateTime } from '../utils/format';
 
 type StatusFilter = 'ALL' | OrderStatus;
 
@@ -67,9 +57,8 @@ export function OrderManagementPage() {
   return (
     <Box>
       <PageHeader
-        eyebrow="FULFILMENT OPERATIONS"
-        title="Order Management"
-        subtitle="Track customer orders, inspect line-item snapshots, and advance fulfilment statuses."
+        title="Orders"
+        subtitle="Track customer orders from checkout to delivery."
         actions={
           <Button
             component={RouterLink}
@@ -77,7 +66,7 @@ export function OrderManagementPage() {
             variant="contained"
             startIcon={<StorefrontOutlinedIcon />}
           >
-            Create Order via Catalogue
+            New order
           </Button>
         }
       />
@@ -91,21 +80,16 @@ export function OrderManagementPage() {
       )}
 
       {/* Search & Status Filters */}
-      <Card sx={{ mb: 2.5, p: 2 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={2}
-          alignItems={{ xs: 'stretch', md: 'center' }}
-        >
+      <Card className="filter-panel">
+        <div className="filter-grid">
           <TextField
             label="Search orders"
-            placeholder="Search by order number, customer name, or email..."
+            placeholder="Order number, customer or email"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(0);
             }}
-            sx={{ flexGrow: 1 }}
             slotProps={{
               input: {
                 startAdornment: (
@@ -131,7 +115,7 @@ export function OrderManagementPage() {
             }}
           />
 
-          <FormControl size="small" sx={{ minWidth: 165 }}>
+          <FormControl size="small">
             <InputLabel id="order-status-filter-label">Status</InputLabel>
             <Select
               labelId="order-status-filter-label"
@@ -145,13 +129,13 @@ export function OrderManagementPage() {
               <MenuItem value="ALL">All Statuses</MenuItem>
               {ORDER_STATUS_LIST.map((status) => (
                 <MenuItem key={status} value={status}>
-                  {status}
+                  {orderStyles[status].label}
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
 
-          <FormControl size="small" sx={{ minWidth: 165 }}>
+          <FormControl size="small">
             <InputLabel id="order-sort-by-label">Sort By</InputLabel>
             <Select
               labelId="order-sort-by-label"
@@ -171,7 +155,7 @@ export function OrderManagementPage() {
             </Select>
           </FormControl>
 
-          <FormControl size="small" sx={{ minWidth: 130 }}>
+          <FormControl size="small">
             <InputLabel id="order-sort-dir-label">Direction</InputLabel>
             <Select
               labelId="order-sort-dir-label"
@@ -186,7 +170,7 @@ export function OrderManagementPage() {
               <MenuItem value="asc">Ascending</MenuItem>
             </Select>
           </FormControl>
-        </Stack>
+        </div>
       </Card>
 
       <Card>
@@ -226,84 +210,7 @@ export function OrderManagementPage() {
           </Box>
         ) : (
           <>
-            <TableContainer component={Paper} elevation={0}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Order Number</TableCell>
-                    <TableCell>Customer</TableCell>
-                    <TableCell align="right">Items</TableCell>
-                    <TableCell align="right">Total</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell>Created</TableCell>
-                    <TableCell align="right">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {orders.map((order) => (
-                    <TableRow key={order.id} hover>
-                      <TableCell>
-                        <Typography
-                          component={RouterLink}
-                          to={`/orders/${order.id}`}
-                          variant="body2"
-                          fontWeight={700}
-                          sx={{
-                            fontFamily: 'monospace',
-                            fontSize: '0.82rem',
-                            color: 'primary.main',
-                            textDecoration: 'none',
-                            '&:hover': { textDecoration: 'underline' },
-                          }}
-                        >
-                          {order.orderNumber}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" fontWeight={600}>
-                          {order.customerName}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          {order.customerEmail} · {order.customerPhone}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right" className="tabular-nums">
-                        <Typography variant="body2" fontWeight={500}>
-                          {order.itemCount} line{order.itemCount === 1 ? '' : 's'}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {order.totalQuantity} unit{order.totalQuantity === 1 ? '' : 's'}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right" className="tabular-nums">
-                        <Typography variant="body2" fontWeight={700}>
-                          {formatCurrency(order.totalAmount)}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <OrderStatusChip status={order.status} />
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="caption" color="text.secondary">
-                          {formatDateTime(order.createdAt)}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="right">
-                        <Button
-                          component={RouterLink}
-                          to={`/orders/${order.id}`}
-                          size="small"
-                          variant="outlined"
-                          startIcon={<VisibilityOutlinedIcon fontSize="small" />}
-                        >
-                          Details
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+            <OrdersTable orders={orders} />
 
             <TablePagination
               component="div"

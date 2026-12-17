@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders } from 'axios';
 import { describe, expect, it } from 'vitest';
-import { parseApiError } from '../api/client';
+import { API_BASE_URL, parseApiError } from '../api/client';
 import type { ApiErrorResponse } from '../types/api';
 
 function buildAxiosError(status: number, body: ApiErrorResponse): AxiosError<ApiErrorResponse> {
@@ -74,6 +74,6 @@ describe('parseApiError', () => {
     expect(parsed.isNetworkError).toBe(true);
     expect(parsed.code).toBe('NETWORK_ERROR');
     expect(parsed.status).toBeNull();
-    expect(parsed.message).toContain('8081');
+    expect(parsed.message).toContain(API_BASE_URL);
   });
 });

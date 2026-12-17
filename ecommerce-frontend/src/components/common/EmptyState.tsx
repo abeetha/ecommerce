@@ -13,20 +13,21 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
     <Paper
       variant="outlined"
       sx={{
-        py: 6,
+        py: { xs: 5, sm: 8 },
         px: 3,
         textAlign: 'center',
-        borderStyle: 'dashed',
-        borderColor: '#CBD5E1',
+        borderStyle: 'solid',
+        borderColor: 'divider',
         bgcolor: '#FFFFFF',
       }}
     >
       <Stack spacing={1.5} alignItems="center" maxWidth={440} mx="auto">
         <Box
           sx={{
-            width: 52,
-            height: 52,
-            borderRadius: '14px',
+            width: 64,
+            height: 64,
+            borderRadius: '50%',
+            '& svg': { fontSize: 30 },
             bgcolor: '#EFF6FF',
             color: 'primary.main',
             display: 'grid',

@@ -1,11 +1,13 @@
 import { createTheme } from '@mui/material/styles';
 
+import './workspace.css';
+
 export const appTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#1D4ED8',
-      dark: '#1E3A8A',
+      main: '#3159E5',
+      dark: '#2344BE',
       light: '#3B82F6',
       contrastText: '#FFFFFF',
     },
@@ -16,14 +18,14 @@ export const appTheme = createTheme({
       contrastText: '#FFFFFF',
     },
     background: {
-      default: '#F8FAFC',
+      default: '#F6F8FC',
       paper: '#FFFFFF',
     },
     text: {
-      primary: '#0F172A',
-      secondary: '#475569',
+      primary: '#17213A',
+      secondary: '#586780',
     },
-    divider: '#E2E8F0',
+    divider: '#E1E6EE',
     success: {
       main: '#059669',
       light: '#D1FAE5',
@@ -46,28 +48,30 @@ export const appTheme = createTheme({
     },
   },
   shape: {
-    borderRadius: 10,
+    borderRadius: 12,
   },
   typography: {
     fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     h4: {
-      fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Inter", "Segoe UI", sans-serif',
       fontWeight: 700,
-      letterSpacing: '-0.02em',
+      letterSpacing: '-0.035em',
     },
     h5: {
-      fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Inter", "Segoe UI", sans-serif',
       fontWeight: 700,
       letterSpacing: '-0.015em',
     },
     h6: {
-      fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+      fontFamily: '"Plus Jakarta Sans", "Inter", "Segoe UI", sans-serif',
       fontWeight: 700,
-      letterSpacing: '-0.01em',
+      fontSize: '1.08rem',
+      letterSpacing: '-0.02em',
     },
     subtitle1: {
       fontWeight: 600,
     },
+    body2: { lineHeight: 1.55 },
     button: {
       textTransform: 'none',
       fontWeight: 600,
@@ -77,8 +81,8 @@ export const appTheme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         body: {
-          backgroundColor: '#F8FAFC',
-          color: '#0F172A',
+          backgroundColor: '#F6F8FC',
+          color: '#17213A',
           WebkitFontSmoothing: 'antialiased',
         },
         '.tabular-nums': {
@@ -95,7 +99,7 @@ export const appTheme = createTheme({
           backgroundImage: 'none',
         },
         outlined: {
-          borderColor: '#E2E8F0',
+          borderColor: '#E1E6EE',
         },
       },
     },
@@ -105,7 +109,7 @@ export const appTheme = createTheme({
       },
       styleOverrides: {
         root: {
-          borderColor: '#E2E8F0',
+          borderColor: '#E1E6EE',
           boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
         },
       },
@@ -117,20 +121,28 @@ export const appTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: 8,
-          paddingInline: 16,
+          paddingInline: 15,
+          minHeight: 40,
+          lineHeight: 1.35,
+        },
+        sizeSmall: { minHeight: 34, paddingInline: 10 },
+        sizeLarge: { minHeight: 46 },
+        outlinedPrimary: {
+          backgroundColor: '#FFFFFF', color: '#34435D', borderColor: '#D7DEEA',
+          '&:hover': { backgroundColor: '#F5F8FF', borderColor: '#B1C2EA' },
         },
       },
     },
     MuiTableCell: {
       styleOverrides: {
         head: {
-          backgroundColor: '#F8FAFC',
-          color: '#475569',
+          backgroundColor: '#F6F8FC',
+          color: '#586780',
           fontWeight: 600,
-          fontSize: '0.75rem',
-          letterSpacing: '0.04em',
-          textTransform: 'uppercase',
-          borderBottom: '1px solid #E2E8F0',
+          fontSize: '0.79rem',
+          lineHeight: 1.45,
+          paddingBlock: 12,
+          borderBottom: '1px solid #E1E6EE',
         },
         body: {
           borderBottom: '1px solid #F1F5F9',
@@ -142,9 +154,25 @@ export const appTheme = createTheme({
       styleOverrides: {
         root: {
           fontWeight: 600,
-          borderRadius: 6,
+          borderRadius: 7,
         },
       },
+    },
+    MuiTablePagination: {
+      styleOverrides: {
+        toolbar: {
+          flexWrap: 'wrap',
+          '@media (max-width: 520px)': {
+            paddingInline: 10, justifyContent: 'space-between', gap: 4,
+            '& .MuiTablePagination-spacer': { display: 'none' },
+            '& .MuiTablePagination-input, & .MuiTablePagination-actions': { marginInline: 0 },
+            '& p': { fontSize: 12 },
+          },
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: { root: { borderRadius: 9, backgroundColor: '#FFF' }, notchedOutline: { borderColor: '#D7DEEA' } },
     },
     MuiTextField: {
       defaultProps: {

@@ -109,9 +109,8 @@ export function ProductManagementPage() {
   return (
     <Box>
       <PageHeader
-        eyebrow="CATALOG ADMINISTRATION"
-        title="Product Management"
-        subtitle="Create, update, search, and manage active status and stock quantities for catalog SKUs."
+        title="Products"
+        subtitle="Manage pricing, stock and catalogue visibility."
         actions={
           <Button
             variant="contained"
@@ -132,21 +131,16 @@ export function ProductManagementPage() {
       )}
 
       {/* Filters Toolbar */}
-      <Card sx={{ mb: 2.5, p: 2 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={2}
-          alignItems={{ xs: 'stretch', md: 'center' }}
-        >
+      <Card className="filter-panel">
+        <div className="filter-grid">
           <TextField
             label="Search products"
-            placeholder="Search by SKU, name, or description..."
+            placeholder="SKU, name or description"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(0);
             }}
-            sx={{ flexGrow: 1 }}
             slotProps={{
               input: {
                 startAdornment: (
@@ -172,7 +166,7 @@ export function ProductManagementPage() {
             }}
           />
 
-          <FormControl size="small" sx={{ minWidth: 150 }}>
+          <FormControl size="small">
             <InputLabel id="product-status-filter-label">Status</InputLabel>
             <Select
               labelId="product-status-filter-label"
@@ -189,7 +183,7 @@ export function ProductManagementPage() {
             </Select>
           </FormControl>
 
-          <FormControl size="small" sx={{ minWidth: 165 }}>
+          <FormControl size="small">
             <InputLabel id="product-sort-by-label">Sort By</InputLabel>
             <Select
               labelId="product-sort-by-label"
@@ -209,7 +203,7 @@ export function ProductManagementPage() {
             </Select>
           </FormControl>
 
-          <FormControl size="small" sx={{ minWidth: 130 }}>
+          <FormControl size="small">
             <InputLabel id="product-sort-dir-label">Direction</InputLabel>
             <Select
               labelId="product-sort-dir-label"
@@ -224,7 +218,7 @@ export function ProductManagementPage() {
               <MenuItem value="asc">Ascending</MenuItem>
             </Select>
           </FormControl>
-        </Stack>
+        </div>
       </Card>
 
       {/* Product Table */}
@@ -257,7 +251,7 @@ export function ProductManagementPage() {
         ) : (
           <>
             <TableContainer component={Paper} elevation={0}>
-              <Table>
+              <Table className="products-table" aria-label="Products">
                 <TableHead>
                   <TableRow>
                     <TableCell>SKU</TableCell>

@@ -1,130 +1,55 @@
 import { Chip, type ChipProps } from '@mui/material';
 import type { OrderStatus } from '../../types/api';
 
-const ORDER_STATUS_STYLES: Record<
-  OrderStatus,
-  { label: string; bg: string; color: string; border: string }
-> = {
-  PENDING: {
-    label: 'Pending',
-    bg: '#FEF3C7',
-    color: '#92400E',
-    border: '#FCD34D',
-  },
-  CONFIRMED: {
-    label: 'Confirmed',
-    bg: '#E0F2FE',
-    color: '#075985',
-    border: '#7DD3FC',
-  },
-  PROCESSING: {
-    label: 'Processing',
-    bg: '#E0E7FF',
-    color: '#3730A3',
-    border: '#A5B4FC',
-  },
-  SHIPPED: {
-    label: 'Shipped',
-    bg: '#CCFBF1',
-    color: '#115E59',
-    border: '#5EEAD4',
-  },
-  DELIVERED: {
-    label: 'Delivered',
-    bg: '#D1FAE5',
-    color: '#065F46',
-    border: '#6EE7B7',
-  },
-  CANCELLED: {
-    label: 'Cancelled',
-    bg: '#FEE2E2',
-    color: '#991B1B',
-    border: '#FCA5A5',
-  },
+const tones = {
+  amber: { bg: '#FFF4DD', text: '#904F04', dot: '#E89418' },
+  blue: { bg: '#EAF1FF', text: '#264EC4', dot: '#4169F4' },
+  purple: { bg: '#F0EBFF', text: '#6641B8', dot: '#8C69E5' },
+  cyan: { bg: '#E1F6FB', text: '#086D85', dot: '#10A9CA' },
+  green: { bg: '#E1F7EF', text: '#097452', dot: '#12AD7B' },
+  red: { bg: '#FFEDEF', text: '#B62C42', dot: '#EE5367' },
+  slate: { bg: '#EDF1F6', text: '#4C5B71', dot: '#8490A0' },
 };
 
-export function OrderStatusChip({
-  status,
-  size = 'small',
-}: {
-  status: OrderStatus;
+export const orderStyles = {
+  PENDING: { label: 'Pending', ...tones.amber },
+  CONFIRMED: { label: 'Confirmed', ...tones.blue },
+  PROCESSING: { label: 'Processing', ...tones.purple },
+  SHIPPED: { label: 'Shipped', ...tones.cyan },
+  DELIVERED: { label: 'Delivered', ...tones.green },
+  CANCELLED: { label: 'Cancelled', ...tones.red },
+} satisfies Record<OrderStatus, typeof tones.blue & { label: string }>;
+
+function Indicator({ label, tone, size = 'small' }: {
+  label: string;
+  tone: typeof tones.blue;
   size?: ChipProps['size'];
 }) {
-  const style = ORDER_STATUS_STYLES[status];
   return (
-    <Chip
-      size={size}
-      label={style.label}
-      sx={{
-        bgcolor: style.bg,
-        color: style.color,
-        border: `1px solid ${style.border}`,
-        fontWeight: 600,
-      }}
-    />
+    <Chip size={size} label={label} sx={{
+      bgcolor: tone.bg, color: tone.text, fontSize: size === 'small' ? 12 : 13,
+      borderRadius: 8, px: 0.25,
+      '& .MuiChip-label': { display: 'flex', gap: 0.8, alignItems: 'center' },
+      '& .MuiChip-label::before': {
+        content: '""', width: 7, height: 7, borderRadius: '50%', bgcolor: tone.dot,
+      },
+    }} />
   );
+}
+
+export function OrderStatusChip({ status, size }: { status: OrderStatus; size?: ChipProps['size'] }) {
+  return <Indicator tone={orderStyles[status]} label={orderStyles[status].label} size={size} />;
 }
 
 export function ProductActiveChip({ active }: { active: boolean }) {
-  return (
-    <Chip
-      size="small"
-      label={active ? 'Active' : 'Inactive'}
-      sx={
-        active
-          ? {
-              bgcolor: '#D1FAE5',
-              color: '#065F46',
-              border: '1px solid #6EE7B7',
-            }
-          : {
-              bgcolor: '#F1F5F9',
-              color: '#475569',
-              border: '1px solid #CBD5E1',
-            }
-      }
-    />
-  );
+  return <Indicator tone={active ? tones.green : tones.slate} label={active ? 'Active' : 'Inactive'} />;
 }
 
-const LOW_STOCK_THRESHOLD = 10;
+export const LOW_STOCK_THRESHOLD = 10;
 
 export function StockLevelChip({ stockQuantity }: { stockQuantity: number }) {
-  if (stockQuantity <= 0) {
-    return (
-      <Chip
-        size="small"
-        label="Out of stock (0)"
-        sx={{
-          bgcolor: '#FEE2E2',
-          color: '#991B1B',
-          border: '1px solid #FCA5A5',
-        }}
-      />
-    );
-  }
-  if (stockQuantity <= LOW_STOCK_THRESHOLD) {
-    return (
-      <Chip
-        size="small"
-        label={`Low stock (${stockQuantity})`}
-        sx={{
-          bgcolor: '#FEF3C7',
-          color: '#92400E',
-          border: '1px solid #FCD34D',
-        }}
-      />
-    );
-  }
-  return (
-    <Chip
-      size="small"
-      label={`In stock (${stockQuantity})`}
-      sx={{
-        bgcolor: '#D1FAE5',
-        color: '#065F46',
-        border: '1px solid #6EE7B7',
-      }}
-    />
-  );
+  if (stockQuantity <= 0) return <Indicator tone={tones.red} label="Out of stock (0)" />;
+  const low = stockQuantity <= LOW_STOCK_THRESHOLD;
+  return <Indicator tone={low ? tones.amber : tones.green}
+    label={`${low ? 'Low stock' : 'In stock'} (${stockQuantity})`} />;
 }

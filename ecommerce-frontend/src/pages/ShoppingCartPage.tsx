@@ -9,14 +9,7 @@ import {
   Divider,
   IconButton,
   LinearProgress,
-  Paper,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -27,6 +20,8 @@ import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import { PurchaseSteps } from '../components/common/PurchaseSteps';
+import { ProductArt } from '../components/products/ProductArt';
 import { PageHeader } from '../components/common/PageHeader';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorAlert } from '../components/common/ErrorAlert';
@@ -90,9 +85,8 @@ export function ShoppingCartPage() {
   return (
     <Box>
       <PageHeader
-        eyebrow="STOREFRONT"
         title="Shopping Cart"
-        subtitle="Review item quantities and live backend pricing before proceeding to checkout."
+        subtitle="Review your items and quantities before checkout."
         actions={
           items.length > 0 ? (
             <>
@@ -102,7 +96,7 @@ export function ShoppingCartPage() {
                 onClick={() => void refetchAll()}
                 disabled={isFetching}
               >
-                {isFetching ? 'Syncing...' : 'Verify Prices & Stock'}
+                {isFetching ? 'Syncing...' : 'Check prices & stock'}
               </Button>
               <Button
                 variant="outlined"
@@ -112,12 +106,14 @@ export function ShoppingCartPage() {
                   notifyInfo('Shopping cart cleared.');
                 }}
               >
-                Clear Cart
+                Clear cart
               </Button>
             </>
           ) : undefined
         }
       />
+
+      <PurchaseSteps step={0} />
 
       {error && (
         <ErrorAlert
@@ -131,7 +127,7 @@ export function ShoppingCartPage() {
         <EmptyState
           icon={<ShoppingCartOutlinedIcon />}
           title="Your shopping cart is empty"
-          description="Explore the active product catalogue and add items to begin creating a customer order."
+          description="Browse the catalogue and add a product to get started."
           action={
             <Button
               component={RouterLink}
@@ -144,185 +140,82 @@ export function ShoppingCartPage() {
           }
         />
       ) : (
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', lg: '8fr 4fr' },
-            gap: 3,
-            alignItems: 'start',
-          }}
-        >
-          {/* Line Items */}
+        <Box className="purchase-grid">
           <Card>
             {isFetching && <LinearProgress />}
-            <TableContainer component={Paper} elevation={0}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Product</TableCell>
-                    <TableCell align="right">Unit Price</TableCell>
-                    <TableCell align="center">Quantity</TableCell>
-                    <TableCell align="right">Line Total</TableCell>
-                    <TableCell align="right">Remove</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {items.map((item) => {
-                    const issue = getCartItemStockIssue(item);
-                    const lineTotal = calculateLineTotal(
-                      item.product.price,
-                      item.quantity,
-                    );
-
-                    return (
-                      <TableRow key={item.product.id}>
-                        <TableCell>
-                          <Typography variant="body2" fontWeight={600}>
-                            {item.product.name}
-                          </Typography>
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            alignItems="center"
-                            sx={{ mt: 0.5 }}
-                          >
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              sx={{ fontFamily: 'monospace' }}
-                            >
-                              {item.product.sku}
-                            </Typography>
-                            <StockLevelChip stockQuantity={item.product.stockQuantity} />
-                          </Stack>
-                          {issue && (
-                            <Alert
-                              severity="warning"
-                              sx={{ mt: 1, py: 0.25, px: 1.25 }}
-                              action={
-                                item.product.active && item.product.stockQuantity > 0 ? (
-                                  <Button
-                                    size="small"
-                                    color="inherit"
-                                    onClick={() =>
-                                      updateQuantity(
-                                        item.product.id,
-                                        item.product.stockQuantity,
-                                      )
-                                    }
-                                  >
-                                    Set to {item.product.stockQuantity}
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    size="small"
-                                    color="inherit"
-                                    onClick={() => removeItem(item.product.id)}
-                                  >
-                                    Remove
-                                  </Button>
-                                )
-                              }
-                            >
-                              <Typography variant="caption">{issue}</Typography>
-                            </Alert>
-                          )}
-                        </TableCell>
-
-                        <TableCell align="right" className="tabular-nums">
-                          <Typography variant="body2" fontWeight={500}>
-                            {formatCurrency(item.product.price)}
-                          </Typography>
-                        </TableCell>
-
-                        <TableCell align="center">
-                          <Stack
-                            direction="row"
-                            spacing={0.5}
-                            justifyContent="center"
-                            alignItems="center"
-                          >
-                            <IconButton
-                              size="small"
-                              aria-label={`Decrease quantity for ${item.product.name}`}
-                              onClick={() =>
-                                handleDecrement(item.product.id, item.quantity)
-                              }
-                              sx={{ border: '1px solid #CBD5E1' }}
-                            >
-                              <RemoveIcon fontSize="small" />
-                            </IconButton>
-                            <Typography
-                              variant="body2"
-                              fontWeight={700}
-                              className="tabular-nums"
-                              sx={{ minWidth: 32, textAlign: 'center' }}
-                              data-testid={`cart-qty-${item.product.id}`}
-                            >
-                              {item.quantity}
-                            </Typography>
-                            <IconButton
-                              size="small"
-                              aria-label={`Increase quantity for ${item.product.name}`}
-                              disabled={
-                                !item.product.active ||
-                                item.quantity >= item.product.stockQuantity
-                              }
-                              onClick={() =>
-                                handleIncrement(
-                                  item.product.id,
-                                  item.product.name,
-                                  item.quantity,
-                                  item.product.stockQuantity,
-                                )
-                              }
-                              sx={{ border: '1px solid #CBD5E1' }}
-                            >
-                              <AddIcon fontSize="small" />
-                            </IconButton>
-                          </Stack>
-                        </TableCell>
-
-                        <TableCell align="right" className="tabular-nums">
-                          <Typography variant="body2" fontWeight={700}>
-                            {formatCurrency(lineTotal)}
-                          </Typography>
-                        </TableCell>
-
-                        <TableCell align="right">
-                          <Tooltip title="Remove from cart">
-                            <IconButton
-                              color="error"
-                              size="small"
-                              aria-label={`Remove ${item.product.name} from cart`}
-                              onClick={() => {
-                                removeItem(item.product.id);
-                                notifyInfo(`Removed "${item.product.name}" from cart.`);
-                              }}
-                            >
-                              <DeleteOutlineIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
+            {items.map(item => {
+              const issue = getCartItemStockIssue(item);
+              const lineTotal = calculateLineTotal(item.product.price, item.quantity);
+              return (
+                <article className="cart-item" key={item.product.id}>
+                  <ProductArt name={item.product.name} />
+                  <div className="cart-product">
+                    <Typography fontWeight={600}>{item.product.name}</Typography>
+                    <code>{item.product.sku}</code>
+                    <StockLevelChip stockQuantity={item.product.stockQuantity} />
+                  </div>
+                  <div className="quantity-picker">
+                    <IconButton size="small" aria-label={`Decrease quantity for ${item.product.name}`}
+                      onClick={() => handleDecrement(item.product.id, item.quantity)}>
+                      <RemoveIcon fontSize="small" />
+                    </IconButton>
+                    <Typography variant="body2" fontWeight={700} className="tabular-nums"
+                      sx={{ minWidth: 32 }} data-testid={`cart-qty-${item.product.id}`}>
+                      {item.quantity}
+                    </Typography>
+                    <IconButton size="small" aria-label={`Increase quantity for ${item.product.name}`}
+                      disabled={!item.product.active || item.quantity >= item.product.stockQuantity}
+                      onClick={() => handleIncrement(item.product.id, item.product.name, item.quantity, item.product.stockQuantity)}>
+                      <AddIcon fontSize="small" />
+                    </IconButton>
+                  </div>
+                  <div className="cart-cost tabular-nums">
+                    <strong>{formatCurrency(lineTotal)}</strong>
+                    <small>{formatCurrency(item.product.price)} each</small>
+                  </div>
+                  <Tooltip title="Remove from cart">
+                    <IconButton
+                      color="default"
+                      size="small"
+                      aria-label={`Remove ${item.product.name} from cart`}
+                      onClick={() => {
+                        removeItem(item.product.id);
+                        notifyInfo(`Removed "${item.product.name}" from cart.`);
+                      }}
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  {issue && (
+                    <Alert severity="warning" action={
+                      item.product.active && item.product.stockQuantity > 0 ? (
+                        <Button size="small" color="inherit"
+                          onClick={() => updateQuantity(item.product.id, item.product.stockQuantity)}>
+                          Set to {item.product.stockQuantity}
+                        </Button>
+                      ) : (
+                        <Button size="small" color="inherit" onClick={() => removeItem(item.product.id)}>Remove</Button>
+                      )
+                    }>
+                      {issue}
+                    </Alert>
+                  )}
+                </article>
+              );
+            })}
           </Card>
 
           {/* Order Summary Sidebar */}
           <Card sx={{ position: { lg: 'sticky' }, top: { lg: 88 } }}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" sx={{ mb: 2 }}>
-                Cart Summary
+                Cart summary
               </Typography>
 
               <Stack spacing={1.5}>
                 <Stack direction="row" justifyContent="space-between">
                   <Typography variant="body2" color="text.secondary">
-                    Distinct Products
+                    Products
                   </Typography>
                   <Typography variant="body2" fontWeight={600} className="tabular-nums">
                     {items.length}
@@ -331,7 +224,7 @@ export function ShoppingCartPage() {
 
                 <Stack direction="row" justifyContent="space-between">
                   <Typography variant="body2" color="text.secondary">
-                    Total Units
+                    Total units
                   </Typography>
                   <Typography variant="body2" fontWeight={600} className="tabular-nums">
                     {totalQuantity}
@@ -364,7 +257,7 @@ export function ShoppingCartPage() {
                 color="text.secondary"
                 sx={{ display: 'block', mt: 2, mb: 2.5 }}
               >
-                Unit prices are pulled directly from the backend catalog and locked into immutable snapshots upon order submission.
+                Prices and availability are checked again when you place your order.
               </Typography>
 
               <Stack spacing={1.25}>

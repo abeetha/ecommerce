@@ -1,427 +1,138 @@
-import { Link as RouterLink } from 'react-router-dom';
-import {
-  Box,
-  Button,
-  Card,
-  CardContent,
-  Chip,
-  LinearProgress,
-  Paper,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
-import AttachMoneyOutlinedIcon from '@mui/icons-material/AttachMoneyOutlined';
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
-import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
+import { Link } from 'react-router-dom';
+import { Button, Card, Typography } from '@mui/material';
+import WalletIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
+import OrdersIcon from '@mui/icons-material/ReceiptLongOutlined';
+import InventoryIcon from '@mui/icons-material/Inventory2Outlined';
+import WarningIcon from '@mui/icons-material/WarningAmberOutlined';
+import CheckIcon from '@mui/icons-material/CheckCircleOutline';
+import OffIcon from '@mui/icons-material/RemoveCircleOutline';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import StoreIcon from '@mui/icons-material/StorefrontOutlined';
 import { PageHeader } from '../components/common/PageHeader';
 import { ErrorAlert } from '../components/common/ErrorAlert';
 import { LoadingState } from '../components/common/LoadingState';
-import { OrderStatusChip } from '../components/common/StatusChip';
+import { OrdersTable } from '../components/common/OrdersTable';
+import { orderStyles, LOW_STOCK_THRESHOLD } from '../components/common/StatusChip';
 import { EmptyState } from '../components/common/EmptyState';
 import { useDashboardMetrics } from '../hooks/useDashboard';
-import { ORDER_STATUS_LIST } from '../types/api';
+import { ORDER_STATUS_LIST, type DashboardMetricsResponse } from '../types/api';
 import { formatCurrency, formatDateTime, formatInteger } from '../utils/format';
 
-export function DashboardPage() {
-  const { data, isLoading, isFetching, error, refetch } = useDashboardMetrics();
-
+function OrderBreakdown({ data }: { data: DashboardMetricsResponse }) {
+  let end = 0;
+  const entries = ORDER_STATUS_LIST.map(status => {
+    const count = data.ordersByStatus[status] ?? 0;
+    const percent = data.totalOrders ? count * 100 / data.totalOrders : 0;
+    const start = end;
+    end += percent;
+    return { ...orderStyles[status], count, percent, start, end };
+  });
+  const stops = entries.filter(row => row.count).map(row => `${row.dot} ${row.start}% ${row.end}%`);
   return (
-    <Box>
-      <PageHeader
-        eyebrow="OPERATIONS OVERVIEW"
-        title="Executive Dashboard"
-        subtitle="Real-time inventory health, fulfilment pipeline breakdown, and revenue directly from the backend."
-        actions={
-          <>
-            <Button
-              variant="outlined"
-              startIcon={<RefreshIcon />}
-              onClick={() => void refetch()}
-              disabled={isFetching}
-            >
-              {isFetching ? 'Refreshing...' : 'Refresh'}
-            </Button>
-            <Button
-              component={RouterLink}
-              to="/catalogue"
-              variant="contained"
-              startIcon={<StorefrontOutlinedIcon />}
-            >
-              Open Catalogue
-            </Button>
-          </>
-        }
+    <Card className="breakdown">
+      <div className="panel-heading">
+        <Typography variant="h6" component="h2">Order status</Typography>
+        <Button size="small" component={Link} to="/orders" endIcon={<ArrowForwardIcon />}>All orders</Button>
+      </div>
+      <div className="distribution">
+        <div aria-hidden="true" className="order-ring" style={{
+          background: stops.length ? `conic-gradient(${stops.join(', ')})` : '#e8edf6',
+        }}>
+          <div><strong>{formatInteger(data.totalOrders)}</strong>{data.totalOrders === 1 ? 'Order' : 'Orders'}</div>
+        </div>
+        <ul className="order-legend">
+          {entries.map(({ label, dot, count, percent }) => (
+            <li key={label}>
+              <i style={{ background: dot }} />{label}
+              <b>{formatInteger(count)}</b><span>{Math.round(percent)}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Card>
+  );
+}
+
+function InventoryBreakdown({ data }: { data: DashboardMetricsResponse }) {
+  const rows = [
+    { label: 'In stock', hint: `Above ${LOW_STOCK_THRESHOLD} units`, icon: CheckIcon, tone: 'mint',
+      count: data.activeProducts - data.lowStockProducts - data.outOfStockProducts },
+    { label: 'Low stock', hint: `1–${LOW_STOCK_THRESHOLD} units`, icon: WarningIcon, tone: 'gold', count: data.lowStockProducts },
+    { label: 'Out of stock', hint: '0 units', icon: OffIcon, tone: 'rose', count: data.outOfStockProducts },
+  ];
+  return (
+    <Card className="breakdown">
+      <div className="panel-heading">
+        <Typography variant="h6" component="h2">Inventory health</Typography>
+        <Button size="small" component={Link} to="/products/manage" endIcon={<ArrowForwardIcon />}>Products</Button>
+      </div>
+      <div className="inventory-body">
+        <div className="stock-scale" aria-hidden="true">
+          {rows.map(row => row.count > 0 && <i key={row.tone} className={row.tone} style={{ flex: row.count }} />)}
+        </div>
+        {rows.map(({ label, hint, icon: Icon, tone, count }) => (
+          <div className="stock-row" key={tone}>
+            <span className={`metric-icon ${tone}`}><Icon fontSize="small" /></span>
+            <strong>{label}</strong><span>{hint}</span><b>{formatInteger(count)}</b>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function Overview({ data }: { data: DashboardMetricsResponse }) {
+  const metrics = [
+    { label: 'Total revenue', value: formatCurrency(data.totalRevenue), caption: 'Excludes cancelled orders', icon: WalletIcon, tone: 'revenue' },
+    { label: 'Total orders', value: formatInteger(data.totalOrders), caption: `${formatInteger(data.pendingOrders)} pending review`, icon: OrdersIcon, tone: 'violet' },
+    { label: 'Products', value: formatInteger(data.totalProducts), caption: `${formatInteger(data.activeProducts)} active · ${formatInteger(data.totalProducts - data.activeProducts)} inactive`, icon: InventoryIcon, tone: 'mint' },
+    { label: 'Stock alerts', value: formatInteger(data.lowStockProducts + data.outOfStockProducts), caption: `${formatInteger(data.lowStockProducts)} low · ${formatInteger(data.outOfStockProducts)} out of stock`, icon: WarningIcon, tone: 'gold' },
+  ];
+  return (
+    <div className="overview tabular-nums">
+      <div className="metric-grid">
+        {metrics.map(({ label, value, caption, icon: Icon, tone }) => (
+          <Card key={tone} className={`metric ${tone}`}>
+            <div>{label}<span className="metric-icon"><Icon fontSize="small" /></span></div>
+            <strong className={value.length > 11 ? 'long-number' : undefined}>{value}</strong>
+            <small>{caption}</small>
+          </Card>
+        ))}
+      </div>
+      <div className="panel-grid">
+        <OrderBreakdown data={data} />
+        <InventoryBreakdown data={data} />
+      </div>
+      <Card>
+        <div className="panel-heading">
+          <Typography variant="h6" component="h2">Recent orders</Typography>
+          <Button size="small" component={Link} to="/orders" endIcon={<ArrowForwardIcon />}>View all</Button>
+        </div>
+        {data.recentOrders.length ? <OrdersTable orders={data.recentOrders} recent /> : (
+          <EmptyState icon={<OrdersIcon />} title="No orders yet" description="New orders will appear here after checkout."
+            action={<Button component={Link} to="/catalogue" variant="contained">Browse catalogue</Button>} />
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export function DashboardPage() {
+  const { data, dataUpdatedAt, isLoading, isFetching, error, refetch } = useDashboardMetrics();
+  return (
+    <>
+      <PageHeader title="Dashboard"
+        subtitle={dataUpdatedAt ? `Last updated ${formatDateTime(new Date(dataUpdatedAt).toISOString())}` : 'Sales, orders and inventory'}
+        actions={<>
+          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={() => void refetch()} disabled={isFetching}>
+            {isFetching ? 'Refreshing…' : 'Refresh'}
+          </Button>
+          <Button component={Link} to="/catalogue" variant="contained" startIcon={<StoreIcon />}>Open catalogue</Button>
+        </>}
       />
-
-      {error && (
-        <ErrorAlert
-          error={error}
-          title="Unable to load dashboard metrics"
-          onRetry={() => void refetch()}
-        />
-      )}
-
-      {isLoading ? (
-        <LoadingState message="Fetching live dashboard metrics..." />
-      ) : data ? (
-        <Stack spacing={3}>
-          {/* KPI Grid */}
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: '1fr',
-                sm: 'repeat(2, 1fr)',
-                lg: 'repeat(4, 1fr)',
-              },
-              gap: 2.5,
-            }}
-          >
-            <Card>
-              <CardContent sx={{ p: 2.5 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                  <Box>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      TOTAL REVENUE
-                    </Typography>
-                    <Typography
-                      variant="h4"
-                      className="tabular-nums"
-                      sx={{ mt: 0.75, fontSize: '1.75rem' }}
-                    >
-                      {formatCurrency(data.totalRevenue)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                      Non-cancelled order revenue
-                    </Typography>
-                  </Box>
-                  <Box
-                    sx={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 2.5,
-                      bgcolor: '#D1FAE5',
-                      color: '#065F46',
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
-                    <AttachMoneyOutlinedIcon />
-                  </Box>
-                </Stack>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent sx={{ p: 2.5 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                  <Box>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      TOTAL ORDERS
-                    </Typography>
-                    <Typography
-                      variant="h4"
-                      className="tabular-nums"
-                      sx={{ mt: 0.75, fontSize: '1.75rem' }}
-                    >
-                      {formatInteger(data.totalOrders)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                      {formatInteger(data.pendingOrders)} pending review
-                    </Typography>
-                  </Box>
-                  <Box
-                    sx={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 2.5,
-                      bgcolor: '#EFF6FF',
-                      color: '#1D4ED8',
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
-                    <ReceiptLongOutlinedIcon />
-                  </Box>
-                </Stack>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent sx={{ p: 2.5 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                  <Box>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      CATALOG PRODUCTS
-                    </Typography>
-                    <Typography
-                      variant="h4"
-                      className="tabular-nums"
-                      sx={{ mt: 0.75, fontSize: '1.75rem' }}
-                    >
-                      {formatInteger(data.totalProducts)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                      {formatInteger(data.activeProducts)} active ·{' '}
-                      {formatInteger(data.totalProducts - data.activeProducts)} inactive
-                    </Typography>
-                  </Box>
-                  <Box
-                    sx={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 2.5,
-                      bgcolor: '#CCFBF1',
-                      color: '#0F766E',
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
-                    <Inventory2OutlinedIcon />
-                  </Box>
-                </Stack>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent sx={{ p: 2.5 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                  <Box>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      INVENTORY ALERTS
-                    </Typography>
-                    <Typography
-                      variant="h4"
-                      className="tabular-nums"
-                      sx={{ mt: 0.75, fontSize: '1.75rem' }}
-                    >
-                      {formatInteger(data.lowStockProducts + data.outOfStockProducts)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                      {formatInteger(data.lowStockProducts)} low stock (≤10) ·{' '}
-                      {formatInteger(data.outOfStockProducts)} out of stock
-                    </Typography>
-                  </Box>
-                  <Box
-                    sx={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: 2.5,
-                      bgcolor: '#FEF3C7',
-                      color: '#92400E',
-                      display: 'grid',
-                      placeItems: 'center',
-                    }}
-                  >
-                    <WarningAmberOutlinedIcon />
-                  </Box>
-                </Stack>
-              </CardContent>
-            </Card>
-          </Box>
-
-          {/* Breakdown + Inventory Summary */}
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', lg: '5fr 7fr' },
-              gap: 3,
-              alignItems: 'start',
-            }}
-          >
-            <Card>
-              <CardContent sx={{ p: 3 }}>
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  sx={{ mb: 2.5 }}
-                >
-                  <Box>
-                    <Typography variant="h6">Orders by Fulfilment Status</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Live distribution across all order lifecycle states
-                    </Typography>
-                  </Box>
-                  <Button
-                    component={RouterLink}
-                    to="/orders"
-                    size="small"
-                    endIcon={<ArrowForwardIcon />}
-                  >
-                    All Orders
-                  </Button>
-                </Stack>
-
-                <Stack spacing={2}>
-                  {ORDER_STATUS_LIST.map((status) => {
-                    const count = data.ordersByStatus?.[status] ?? 0;
-                    const percent =
-                      data.totalOrders > 0 ? Math.round((count / data.totalOrders) * 100) : 0;
-
-                    return (
-                      <Box key={status}>
-                        <Stack
-                          direction="row"
-                          justifyContent="space-between"
-                          alignItems="center"
-                          sx={{ mb: 0.75 }}
-                        >
-                          <OrderStatusChip status={status} />
-                          <Stack direction="row" spacing={1} alignItems="center">
-                            <Typography variant="body2" fontWeight={700} className="tabular-nums">
-                              {formatInteger(count)}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              className="tabular-nums"
-                              sx={{ minWidth: 36, textAlign: 'right' }}
-                            >
-                              {percent}%
-                            </Typography>
-                          </Stack>
-                        </Stack>
-                        <LinearProgress
-                          variant="determinate"
-                          value={percent}
-                          sx={{
-                            height: 6,
-                            borderRadius: 3,
-                            bgcolor: '#F1F5F9',
-                            '& .MuiLinearProgress-bar': {
-                              borderRadius: 3,
-                              bgcolor: status === 'CANCELLED' ? '#EF4444' : 'primary.main',
-                            },
-                          }}
-                        />
-                      </Box>
-                    );
-                  })}
-                </Stack>
-              </CardContent>
-            </Card>
-
-            {/* Recent Orders */}
-            <Card>
-              <CardContent sx={{ p: 0 }}>
-                <Stack
-                  direction="row"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  sx={{ px: 3, py: 2.25, borderBottom: '1px solid #E2E8F0' }}
-                >
-                  <Box>
-                    <Typography variant="h6">Recent Orders</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Latest customer orders recorded in the platform
-                    </Typography>
-                  </Box>
-                  <Chip
-                    size="small"
-                    label={`${data.recentOrders.length} shown`}
-                    variant="outlined"
-                  />
-                </Stack>
-
-                {data.recentOrders.length === 0 ? (
-                  <Box sx={{ p: 3 }}>
-                    <EmptyState
-                      icon={<ReceiptLongOutlinedIcon />}
-                      title="No orders yet"
-                      description="Orders placed through the storefront checkout will appear here automatically."
-                      action={
-                        <Button
-                          component={RouterLink}
-                          to="/catalogue"
-                          variant="contained"
-                          size="small"
-                        >
-                          Browse Catalogue
-                        </Button>
-                      }
-                    />
-                  </Box>
-                ) : (
-                  <TableContainer component={Paper} elevation={0}>
-                    <Table size="small">
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>Order #</TableCell>
-                          <TableCell>Customer</TableCell>
-                          <TableCell align="right">Items</TableCell>
-                          <TableCell align="right">Total</TableCell>
-                          <TableCell>Status</TableCell>
-                          <TableCell>Created</TableCell>
-                          <TableCell align="right">Action</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {data.recentOrders.map((order) => (
-                          <TableRow key={order.id} hover>
-                            <TableCell>
-                              <Typography
-                                variant="body2"
-                                fontWeight={600}
-                                sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}
-                              >
-                                {order.orderNumber}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>
-                              <Typography variant="body2" fontWeight={500}>
-                                {order.customerName}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary">
-                                {order.customerEmail}
-                              </Typography>
-                            </TableCell>
-                            <TableCell align="right" className="tabular-nums">
-                              {order.itemCount} ({order.totalQuantity})
-                            </TableCell>
-                            <TableCell align="right" className="tabular-nums">
-                              <Typography variant="body2" fontWeight={600}>
-                                {formatCurrency(order.totalAmount)}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>
-                              <OrderStatusChip status={order.status} />
-                            </TableCell>
-                            <TableCell>
-                              <Typography variant="caption" color="text.secondary">
-                                {formatDateTime(order.createdAt)}
-                              </Typography>
-                            </TableCell>
-                            <TableCell align="right">
-                              <Button
-                                component={RouterLink}
-                                to={`/orders/${order.id}`}
-                                size="small"
-                              >
-                                View
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                )}
-              </CardContent>
-            </Card>
-          </Box>
-        </Stack>
-      ) : null}
-    </Box>
+      {error && <ErrorAlert error={error} title="Unable to load dashboard metrics" onRetry={() => void refetch()} />}
+      {isLoading ? <LoadingState message="Loading dashboard…" /> : data && <Overview data={data} />}
+    </>
   );
 }

@@ -4,39 +4,18 @@ import type { ReactNode } from 'react';
 interface PageHeaderProps {
   title: string;
   subtitle?: string;
-  eyebrow?: string;
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, subtitle, eyebrow, actions }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
   return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      justifyContent="space-between"
-      alignItems={{ xs: 'flex-start', sm: 'center' }}
-      spacing={2}
-      sx={{ mb: 3 }}
-    >
-      <Box>
-        {eyebrow && (
-          <Typography
-            variant="overline"
-            sx={{
-              color: 'primary.main',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              display: 'block',
-              lineHeight: 1.4,
-            }}
-          >
-            {eyebrow}
-          </Typography>
-        )}
-        <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.75rem' } }}>
+    <header className="page-heading">
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 25, sm: 29 }, lineHeight: 1.25 }}>
           {title}
         </Typography>
         {subtitle && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.65 }}>
             {subtitle}
           </Typography>
         )}
@@ -46,6 +25,6 @@ export function PageHeader({ title, subtitle, eyebrow, actions }: PageHeaderProp
           {actions}
         </Stack>
       )}
-    </Stack>
+    </header>
   );
 }

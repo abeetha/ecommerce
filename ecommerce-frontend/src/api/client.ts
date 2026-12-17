@@ -41,7 +41,7 @@ export function parseApiError(error: unknown): ParsedApiError {
         status: null,
         code: 'NETWORK_ERROR',
         message:
-          'Unable to reach the backend API. Confirm the Spring Boot service is running on port 8081.',
+          `Unable to reach ${API_BASE_URL}. Check your connection and try again.`,
         fieldErrors: null,
         isNetworkError: true,
       };
